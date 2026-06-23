@@ -138,6 +138,30 @@ export async function POST(request, { params }) {
   }
 }
 
+export async function PATCH(request, { params }) {
+  try {
+    const resolved = await params;
+    const path = resolved?.path || [];
+    const route = path.join('/');
+
+    if (route.startsWith('inquiries/')) {
+      const id = route.split('/')[1];
+      const body = await request.json();
+      const database = await getDb();
+      const update = {};
+      if (body.status) update.status = body.status;
+      if (body.notes !== undefined) update.notes = body.notes;
+      update.updated_at = new Date().toISOString();
+      await database.collection('inquiries').updateOne({ id }, { $set: update });
+      return cors(NextResponse.json({ success: true }));
+    }
+
+    return cors(NextResponse.json({ error: 'Not found' }, { status: 404 }));
+  } catch (e) {
+    return cors(NextResponse.json({ error: e.message }, { status: 500 }));
+  }
+}
+
 export async function DELETE(request, { params }) {
   try {
     const resolved = await params;

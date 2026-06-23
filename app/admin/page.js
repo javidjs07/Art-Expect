@@ -297,9 +297,10 @@ export default function AdminPage() {
               <div className="text-[10px] tracking-[0.3em] uppercase text-[#BFBFBF] mt-0.5">AI-enhanced upload</div>
             </div>
           </Link>
-          <Link href="/" className="text-xs tracking-[0.2em] uppercase text-[#BFBFBF] hover:text-[#D4AF37] transition-colors">
-            View Public Site &rarr;
-          </Link>
+          <nav className="flex items-center gap-6">
+            <Link href="/admin/inquiries" className="text-xs tracking-[0.2em] uppercase text-[#D4AF37] hover:text-white transition-colors">Inquiries</Link>
+            <Link href="/" className="text-xs tracking-[0.2em] uppercase text-[#BFBFBF] hover:text-[#D4AF37] transition-colors">View Public Site &rarr;</Link>
+          </nav>
         </div>
       </header>
 
