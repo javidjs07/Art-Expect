@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { MongoClient } from 'mongodb';
 import { v4 as uuidv4 } from 'uuid';
+import { enhanceAndCrop } from '@/lib/imageProcessor';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 let client;
 let db;
@@ -41,12 +45,18 @@ export async function GET(request, { params }) {
       return cors(NextResponse.json({ inquiries: list.map(({ _id, ...rest }) => rest) }));
     }
 
+    if (route === 'works') {
+      const database = await getDb();
+      const list = await database.collection('works').find({}).sort({ created_at: -1 }).limit(100).toArray();
+      return cors(NextResponse.json({ works: list.map(({ _id, ...rest }) => rest) }));
+    }
+
     if (route === 'testimonials') {
       const seed = [
         { id: '1', name: 'Aarav Mehta', role: 'Interior Designer, Mumbai', text: 'Sajjan ji transformed our luxury villa with his bespoke wooden sculptures. The craftsmanship is unmatched in India.', rating: 5 },
         { id: '2', name: 'Priya Khanna', role: 'Architect, Delhi', text: 'The CNC-cut wall installation he designed for our boutique hotel became the talking point. Pure artistry.', rating: 5 },
-        { id: '3', name: 'Rohan Agarwal', role: 'Hotel Owner, Udaipur', text: 'From sketch to final piece — every step was magic. Our guests photograph his furniture every single day.', rating: 5 },
-        { id: '4', name: 'Meera Singh', role: 'Art Collector, Jaipur', text: 'I have collected art across Europe — Sajjan\u2019s wooden bowls rival the finest galleries in Milan.', rating: 5 },
+        { id: '3', name: 'Rohan Agarwal', role: 'Hotel Owner, Udaipur', text: 'From sketch to final piece \u2014 every step was magic. Our guests photograph his furniture every single day.', rating: 5 },
+        { id: '4', name: 'Meera Singh', role: 'Art Collector, Jaipur', text: 'I have collected art across Europe \u2014 Sajjan\u2019s wooden bowls rival the finest galleries in Milan.', rating: 5 },
         { id: '5', name: 'David Chen', role: 'Designer, Dubai', text: 'Shipped his custom laser-cut panels to my Dubai showroom. The detail and finish are world-class.', rating: 5 },
         { id: '6', name: 'Sanjay Kapoor', role: 'Restaurateur, Bangalore', text: 'A true artist. Patient, precise, and visionary. His pieces define the soul of our restaurant.', rating: 5 },
       ];
@@ -65,9 +75,9 @@ export async function POST(request, { params }) {
     const resolved = await params;
     const path = resolved?.path || [];
     const route = path.join('/');
-    const body = await request.json();
 
     if (route === 'inquiries') {
+      const body = await request.json();
       const database = await getDb();
       const doc = {
         id: uuidv4(),
@@ -86,9 +96,63 @@ export async function POST(request, { params }) {
       return cors(NextResponse.json({ success: true, inquiry: clean }));
     }
 
+    if (route === 'works/upload') {
+      const formData = await request.formData();
+      const file = formData.get('file');
+      const title = formData.get('title') || 'Untitled Work';
+      const material = formData.get('material') || 'Mixed Media';
+      const category = formData.get('category') || 'Wooden Crafts';
+      const description = formData.get('description') || '';
+
+      if (!file) {
+        return cors(NextResponse.json({ error: 'No file provided' }, { status: 400 }));
+      }
+
+      const arrayBuffer = await file.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+
+      // AI enhancement + smart cropping pipeline
+      const { id, variants } = await enhanceAndCrop(buffer);
+
+      const database = await getDb();
+      const doc = {
+        id,
+        title: String(title),
+        material: String(material),
+        category: String(category),
+        description: String(description),
+        variants,
+        original_filename: file.name,
+        size_bytes: buffer.length,
+        created_at: new Date().toISOString(),
+      };
+      await database.collection('works').insertOne(doc);
+      const { _id, ...clean } = doc;
+      return cors(NextResponse.json({ success: true, work: clean }));
+    }
+
     return cors(NextResponse.json({ error: 'Not found' }, { status: 404 }));
   } catch (e) {
     console.error('POST error', e);
+    return cors(NextResponse.json({ error: e.message }, { status: 500 }));
+  }
+}
+
+export async function DELETE(request, { params }) {
+  try {
+    const resolved = await params;
+    const path = resolved?.path || [];
+    const route = path.join('/');
+
+    if (route.startsWith('works/')) {
+      const id = route.split('/')[1];
+      const database = await getDb();
+      await database.collection('works').deleteOne({ id });
+      return cors(NextResponse.json({ success: true }));
+    }
+
+    return cors(NextResponse.json({ error: 'Not found' }, { status: 404 }));
+  } catch (e) {
     return cors(NextResponse.json({ error: e.message }, { status: 500 }));
   }
 }
