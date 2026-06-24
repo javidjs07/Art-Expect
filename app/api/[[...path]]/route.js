@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { MongoClient } from 'mongodb';
 import { v4 as uuidv4 } from 'uuid';
-import { enhanceAndCrop } from '@/lib/imageProcessor';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +19,7 @@ async function getDb() {
 
 function cors(res) {
   res.headers.set('Access-Control-Allow-Origin', '*');
-  res.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   return res;
 }
@@ -41,14 +40,8 @@ export async function GET(request, { params }) {
 
     if (route === 'inquiries') {
       const database = await getDb();
-      const list = await database.collection('inquiries').find({}).sort({ created_at: -1 }).limit(100).toArray();
+      const list = await database.collection('inquiries').find({}).sort({ created_at: -1 }).limit(200).toArray();
       return cors(NextResponse.json({ inquiries: list.map(({ _id, ...rest }) => rest) }));
-    }
-
-    if (route === 'works') {
-      const database = await getDb();
-      const list = await database.collection('works').find({}).sort({ created_at: -1 }).limit(100).toArray();
-      return cors(NextResponse.json({ works: list.map(({ _id, ...rest }) => rest) }));
     }
 
     if (route === 'testimonials') {
@@ -96,41 +89,6 @@ export async function POST(request, { params }) {
       return cors(NextResponse.json({ success: true, inquiry: clean }));
     }
 
-    if (route === 'works/upload') {
-      const formData = await request.formData();
-      const file = formData.get('file');
-      const title = formData.get('title') || 'Untitled Work';
-      const material = formData.get('material') || 'Mixed Media';
-      const category = formData.get('category') || 'Wooden Crafts';
-      const description = formData.get('description') || '';
-
-      if (!file) {
-        return cors(NextResponse.json({ error: 'No file provided' }, { status: 400 }));
-      }
-
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-
-      // AI enhancement + smart cropping pipeline
-      const { id, variants } = await enhanceAndCrop(buffer);
-
-      const database = await getDb();
-      const doc = {
-        id,
-        title: String(title),
-        material: String(material),
-        category: String(category),
-        description: String(description),
-        variants,
-        original_filename: file.name,
-        size_bytes: buffer.length,
-        created_at: new Date().toISOString(),
-      };
-      await database.collection('works').insertOne(doc);
-      const { _id, ...clean } = doc;
-      return cors(NextResponse.json({ success: true, work: clean }));
-    }
-
     return cors(NextResponse.json({ error: 'Not found' }, { status: 404 }));
   } catch (e) {
     console.error('POST error', e);
@@ -168,10 +126,10 @@ export async function DELETE(request, { params }) {
     const path = resolved?.path || [];
     const route = path.join('/');
 
-    if (route.startsWith('works/')) {
+    if (route.startsWith('inquiries/')) {
       const id = route.split('/')[1];
       const database = await getDb();
-      await database.collection('works').deleteOne({ id });
+      await database.collection('inquiries').deleteOne({ id });
       return cors(NextResponse.json({ success: true }));
     }
 

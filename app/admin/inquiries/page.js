@@ -218,13 +218,12 @@ export default function InquiriesDashboard() {
               <span className="font-serif text-[#D4AF37] italic">S</span>
             </div>
             <div className="leading-none">
-              <div className="font-serif text-lg">Studio Admin</div>
+              <div className="font-serif text-lg">Sajjan Suthar</div>
               <div className="text-[10px] tracking-[0.3em] uppercase text-[#BFBFBF] mt-0.5">Inquiries Dashboard</div>
             </div>
           </Link>
           <nav className="flex items-center gap-6">
-            <Link href="/admin" className="text-xs tracking-[0.2em] uppercase text-[#BFBFBF] hover:text-[#D4AF37] transition-colors">Upload Studio</Link>
-            <Link href="/" className="text-xs tracking-[0.2em] uppercase text-[#BFBFBF] hover:text-[#D4AF37] transition-colors">View Site &rarr;</Link>
+            <Link href="/" className="text-xs tracking-[0.2em] uppercase text-[#BFBFBF] hover:text-[#D4AF37] transition-colors">View Public Site &rarr;</Link>
           </nav>
         </div>
       </header>

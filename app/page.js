@@ -98,8 +98,8 @@ function Nav() {
             </a>
           ))}
         </div>
-        <a href="/admin" className="hidden md:inline-flex items-center gap-2 border border-[#D4AF37]/50 text-[#D4AF37] px-5 py-2.5 text-xs tracking-[0.2em] uppercase hover:bg-[#D4AF37] hover:text-black transition-all duration-500">
-          Studio Admin <ArrowUpRight className="w-3.5 h-3.5" />
+        <a href="#inquiry" className="hidden md:inline-flex items-center gap-2 border border-[#D4AF37]/50 text-[#D4AF37] px-5 py-2.5 text-xs tracking-[0.2em] uppercase hover:bg-[#D4AF37] hover:text-black transition-all duration-500">
+          Request Design <ArrowUpRight className="w-3.5 h-3.5" />
         </a>
       </div>
     </motion.nav>
@@ -338,30 +338,8 @@ function GalleryCard({ item, onOpen }) {
 
 function Gallery({ onOpen }) {
   const [filter, setFilter] = useState('All');
-  const [userWorks, setUserWorks] = useState([]);
-
-  useEffect(() => {
-    fetch('/api/works')
-      .then(r => r.json())
-      .then(d => {
-        const mapped = (d.works || []).map(w => ({
-          id: `u-${w.id}`,
-          src: w.variants?.gallery?.url || w.variants?.product?.url || w.variants?.original?.url,
-          title: w.title,
-          material: w.material,
-          category: w.category,
-          description: w.description,
-          variants: w.variants,
-          isUserWork: true,
-        }));
-        setUserWorks(mapped);
-      })
-      .catch(() => {});
-  }, []);
-
-  const ALL = [...userWorks, ...GALLERY];
-  const categories = ['All', ...Array.from(new Set(ALL.map(g => g.category)))];
-  const filtered = filter === 'All' ? ALL : ALL.filter(g => g.category === filter);
+  const categories = ['All', ...Array.from(new Set(GALLERY.map(g => g.category)))];
+  const filtered = filter === 'All' ? GALLERY : GALLERY.filter(g => g.category === filter);
   return (
     <section id="gallery" className="relative py-32 lg:py-48 max-w-[1600px] mx-auto px-6 lg:px-12">
       <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 1 }} className="text-center mb-20">
